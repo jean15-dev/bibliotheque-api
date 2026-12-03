@@ -1,0 +1,22 @@
+const path = require('node:path');
+const express = require('express');
+const createAuthRoutes = require('./routes/authRoutes');
+const errorMiddleware = require('./middleware/errorMiddleware');
+
+
+function createApp(options = {}) {
+    const dataDir = options.dataDir || path.join(__dirname, 'data');
+    const app = express();
+
+    app.use(express.json());
+    app.use('/api/auth',createAuthRoutes(dataDir));
+    app.use((req, res) => {
+        res.status(404).json({ error: 'Route introuvable' });
+    });
+
+    app.use(errorMiddleware);
+
+    return app;
+}
+
+module.exports = createApp;
