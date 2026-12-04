@@ -1,6 +1,7 @@
 const path = require('node:path');
 const express = require('express');
 const createAuthRoutes = require('./routes/authRoutes');
+const createBookRoutes = require('./routes/bookRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 
@@ -10,6 +11,7 @@ function createApp(options = {}) {
 
     app.use(express.json());
     app.use('/api/auth',createAuthRoutes(dataDir));
+    app.use('/api/books', createBookRoutes(dataDir));
     app.use((req, res) => {
         res.status(404).json({ error: 'Route introuvable' });
     });
