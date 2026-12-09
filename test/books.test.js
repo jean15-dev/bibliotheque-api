@@ -257,4 +257,110 @@ describe('Livres (/api/books)', () => {
     });
     assert.equal(badIdRes.status, 400);
   });
+
+  it('filtre les livres par catégorie (insensible à la casse) via ?category=', async () => {
+    const res = await fetch(`${baseUrl}/api/books?category=informatique`);
+    const data = await res.json();
+
+    assert.equal(res.status, 200);
+    assert.equal(data.books.length, 1);
+    assert.equal(data.books[0].title, 'JavaScript moderne');
+
+    const emptyRes = await fetch(`${baseUrl}/api/books?category=Chimie`);
+    const emptyData = await emptyRes.json();
+
+    assert.equal(emptyRes.status, 200);
+    assert.deepEqual(emptyData.books, []);
+  });
+
+  it('recherche des livres par titre (partiel et insensible à la casse) via /search?title=', async () => {
+    const res = await fetch(`${baseUrl}/api/books/search?title=script`);
+    const data = await res.json();
+
+    assert.equal(res.status, 200);
+    assert.equal(data.books.length, 1);
+    assert.equal(data.books[0].title, 'JavaScript moderne');
+
+    const emptyRes = await fetch(`${baseUrl}/api/books/search?title=inexistant`);
+    const emptyData = await emptyRes.json();
+
+    assert.equal(emptyRes.status, 200);
+    assert.deepEqual(emptyData.books, []);
+  });
+
+  it('renvoie 400 sur /search si le paramètre title est manquant ou vide', async () => {
+    const missingRes = await fetch(`${baseUrl}/api/books/search`);
+    const missingData = await missingRes.json();
+    assert.equal(missingRes.status, 400);
+    assert.equal(typeof missingData.error, 'string');
+
+    const blankRes = await fetch(`${baseUrl}/api/books/search?title=%20%20`);
+    const blankData = await blankRes.json();
+    assert.equal(blankRes.status, 400);
+    assert.equal(typeof blankData.error, 'string');
+  });
+
+  it('refuse l’ajout d’un livre avec champs invalides (400) mais accepte quantity à 0', async () => {
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${AUTH_TOKEN}`,
+    };
+    const invalidPayloads = [
+      { title: '   ', author: 'Auteur', category: 'Info', year: 2024, quantity: 2 },
+      { title: 'Titre', author: '', category: 'Info', year: 2024, quantity: 2 },
+      { title: 'Titre', author: 'Auteur', category: '', year: 2024, quantity: 2 },
+      { title: 'Titre', author: 'Auteur', category: 'Info', year: '2024', quantity: 2 },
+      { title: 'Titre', author: 'Auteur', category: 'Info', year: 2024, quantity: -1 },
+      { title: 'Titre', author: 'Auteur', category: 'Info', year: 2024, quantity: 1.5 },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const res = await fetch(`${baseUrl}/api/books`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      assert.equal(res.status, 400);
+      assert.equal(typeof data.error, 'string');
+    }
+
+    const zeroQtyRes = await fetch(`${baseUrl}/api/books`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        title: 'Livre épuisé',
+        author: 'Auteur',
+        category: 'Info',
+        year: 2024,
+        quantity: 0,
+      }),
+    });
+    assert.equal(zeroQtyRes.status, 201);
+  });
+
+  it('refuse la modification d’un livre avec champs invalides (400)', async () => {
+    const res = await fetch(`${baseUrl}/api/books/1`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${AUTH_TOKEN}`,
+      },
+      body: JSON.stringify({
+        title: '',
+        author: 'Marijn Haverbeke',
+        category: 'Informatique',
+        year: 2024,
+        quantity: -2,
+      }),
+    });
+    const data = await res.json();
+
+    assert.equal(res.status, 400);
+    assert.equal(typeof data.error, 'string');
+
+    const checkRes = await fetch(`${baseUrl}/api/books/1`);
+    const checkData = await checkRes.json();
+    assert.equal(checkData.book.title, 'JavaScript moderne');
+  });
 });
