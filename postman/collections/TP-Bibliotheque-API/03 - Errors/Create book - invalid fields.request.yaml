@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "title": "",
+        "author": "Marijn Haverbeke",
+        "category": "Informatique",
+        "year": 2024,
+        "quantity": -3
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 8000

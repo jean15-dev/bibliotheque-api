@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/1"
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+        "title": "JavaScript moderne",
+        "author": "Marijn Haverbeke",
+        "category": "Informatique",
+        "year": 2024,
+        "quantity": 6
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 6000

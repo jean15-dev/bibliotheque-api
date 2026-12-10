@@ -1,0 +1,14 @@
+$kind: collection
+description: |-
+  # Collection Postman — bibliotheque-api
+
+  Collection de requêtes manuelles destinée à tester l'API REST de gestion d'une bibliothèque scolaire (succès et cas d'erreur).
+
+  ## Exécuter la collection en local
+
+  1. Démarrer le serveur en local avec `npm start` sur `http://localhost:3555`.
+  2. Lancer `Register` puis `Login` dans le dossier `01 - Auth` : le script `Post-response` enregistre automatiquement le jeton dans `{{token}}`.
+  3. Exécuter les requêtes de `02 - Books` puis de `03 - Erreurs`.
+variables:
+  baseUrl: "http://localhost:3555"
+  token: ""

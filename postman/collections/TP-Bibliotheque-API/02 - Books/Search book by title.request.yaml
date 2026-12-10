@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/search?title=javascript"
+method: GET
+queryParams:
+  title: javascript
+order: 4000

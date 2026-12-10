@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/1"
+method: DELETE
+auth:
+  type: noauth
+order: 7000

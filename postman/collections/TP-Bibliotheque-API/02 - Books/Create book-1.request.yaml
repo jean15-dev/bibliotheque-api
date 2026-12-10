@@ -1,0 +1,19 @@
+$kind: http-request
+name: Create book
+url: "{{baseUrl}}/api/books"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "title": "JavaScript moderne",
+        "author": "Marijn Haverbeke",
+        "category": "Informatique",
+        "year": 2024,
+        "quantity": 4
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 1000

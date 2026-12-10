@@ -1,0 +1,466 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Bibliothèque scolaire",
+    "version": "1.0.0",
+    "description": "API REST de gestion du catalogue d'une bibliothèque scolaire (Node.js, Express 5, JWT, stockage JSON)."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3555",
+      "description": "Serveur local (port par défaut de .env.example)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentification",
+      "description": "Inscription, connexion et consultation du profil utilisateur."
+    },
+    {
+      "name": "Livres",
+      "description": "Consultation publique et gestion protégée (JWT) du catalogue."
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Authentification"],
+        "summary": "Créer un compte utilisateur",
+        "description": "Enregistre un nouvel utilisateur avec un mot de passe haché (`bcryptjs`).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Compte créé avec succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["message", "user"],
+                  "properties": {
+                    "message": { "type": "string", "examples": ["Compte créé avec succès"] },
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" },
+          "409": { "$ref": "#/components/responses/ConflictError" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Authentification"],
+        "summary": "Connecter un utilisateur",
+        "description": "Vérifie les identifiants et renvoie un jeton JWT signé.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connexion réussie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["message", "token", "user"],
+                  "properties": {
+                    "message": { "type": "string", "examples": ["Connexion réussie !"] },
+                    "token": {
+                      "type": "string",
+                      "examples": ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."]
+                    },
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" },
+          "401": { "$ref": "#/components/responses/UnauthorizedError" }
+        }
+      }
+    },
+    "/api/auth/profile": {
+      "get": {
+        "tags": ["Authentification"],
+        "summary": "Consulter le profil connecté",
+        "description": "Retourne les informations de l'utilisateur authentifié, sans mot de passe.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Profil de l'utilisateur connecté.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["user"],
+                  "properties": {
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/UnauthorizedError" },
+          "404": { "$ref": "#/components/responses/NotFoundError" }
+        }
+      }
+    },
+    "/api/books": {
+      "get": {
+        "tags": ["Livres"],
+        "summary": "Lister les livres",
+        "description": "Retourne tous les livres du catalogue, avec filtre optionnel par catégorie (insensible à la casse).",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Filtre exact par catégorie (insensible à la casse).",
+            "schema": { "type": "string", "examples": ["Informatique"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des livres.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["books"],
+                  "properties": {
+                    "books": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Book" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Livres"],
+        "summary": "Ajouter un livre",
+        "description": "Ajoute un nouveau livre au catalogue. Route protégée par JWT.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BookInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Livre ajouté avec succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["message", "book"],
+                  "properties": {
+                    "message": { "type": "string", "examples": ["Livre ajouté avec succès"] },
+                    "book": { "$ref": "#/components/schemas/Book" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" },
+          "401": { "$ref": "#/components/responses/UnauthorizedError" }
+        }
+      }
+    },
+    "/api/books/search": {
+      "get": {
+        "tags": ["Livres"],
+        "summary": "Rechercher des livres par titre",
+        "description": "Recherche partielle et insensible à la casse dans les titres.",
+        "parameters": [
+          {
+            "name": "title",
+            "in": "query",
+            "required": true,
+            "description": "Mot-clé recherché dans le titre.",
+            "schema": { "type": "string", "minLength": 1, "examples": ["javascript"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Livres correspondants.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["books"],
+                  "properties": {
+                    "books": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Book" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" }
+        }
+      }
+    },
+    "/api/books/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Identifiant entier strictement positif du livre.",
+          "schema": { "type": "integer", "minimum": 1, "examples": [1] }
+        }
+      ],
+      "get": {
+        "tags": ["Livres"],
+        "summary": "Consulter le détail d'un livre",
+        "responses": {
+          "200": {
+            "description": "Détail du livre trouvé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["book"],
+                  "properties": {
+                    "book": { "$ref": "#/components/schemas/Book" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" },
+          "404": { "$ref": "#/components/responses/NotFoundError" }
+        }
+      },
+      "put": {
+        "tags": ["Livres"],
+        "summary": "Modifier un livre existant",
+        "description": "Remplace l'ensemble des champs d'un livre. Route protégée par JWT.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BookInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Livre mis à jour avec succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["message", "book"],
+                  "properties": {
+                    "message": { "type": "string", "examples": ["Livre mis à jour avec succès"] },
+                    "book": { "$ref": "#/components/schemas/Book" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" },
+          "401": { "$ref": "#/components/responses/UnauthorizedError" },
+          "404": { "$ref": "#/components/responses/NotFoundError" }
+        }
+      },
+      "delete": {
+        "tags": ["Livres"],
+        "summary": "Supprimer un livre",
+        "description": "Supprime un livre du catalogue par identifiant. Route protégée par JWT.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Livre supprimé avec succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["message"],
+                  "properties": {
+                    "message": { "type": "string", "examples": ["Livre supprimé avec succès"] }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequestError" },
+          "401": { "$ref": "#/components/responses/UnauthorizedError" },
+          "404": { "$ref": "#/components/responses/NotFoundError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Jeton JWT obtenu via POST /api/auth/login (format : Bearer <token>)."
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "required": ["id", "fullName", "email"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "examples": [1] },
+          "fullName": { "type": "string", "examples": ["Awa Diallo"] },
+          "email": { "type": "string", "format": "email", "examples": ["awa@ecole.org"] }
+        }
+      },
+      "RegisterInput": {
+        "type": "object",
+        "required": ["fullName", "email", "password"],
+        "properties": {
+          "fullName": { "type": "string", "minLength": 1, "examples": ["Awa Diallo"] },
+          "email": { "type": "string", "format": "email", "examples": ["awa@ecole.org"] },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "examples": ["Password123"]
+          }
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "examples": ["awa@ecole.org"] },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "examples": ["Password123"]
+          }
+        }
+      },
+      "Book": {
+        "type": "object",
+        "required": ["id", "title", "author", "category", "year", "quantity"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "examples": [1] },
+          "title": { "type": "string", "examples": ["JavaScript moderne"] },
+          "author": { "type": "string", "examples": ["Marijn Haverbeke"] },
+          "category": { "type": "string", "examples": ["Informatique"] },
+          "year": { "type": "integer", "minimum": 1000, "examples": [2024] },
+          "quantity": { "type": "integer", "minimum": 0, "examples": [4] }
+        }
+      },
+      "BookInput": {
+        "type": "object",
+        "required": ["title", "author", "category", "year", "quantity"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "examples": ["JavaScript moderne"] },
+          "author": { "type": "string", "minLength": 1, "examples": ["Marijn Haverbeke"] },
+          "category": { "type": "string", "minLength": 1, "examples": ["Informatique"] },
+          "year": {
+            "type": "integer",
+            "minimum": 1000,
+            "description": "Entier compris entre 1000 et l'année en cours.",
+            "examples": [2024]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Entier positif ou nul (0 accepté).",
+            "examples": [4]
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequestError": {
+        "description": "Corps JSON mal formé, identifiant invalide ou champ manquant/incorrect.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": {
+              "champInvalide": {
+                "summary": "Champ obligatoire manquant",
+                "value": { "error": "Le titre est obligatoire" }
+              }
+            }
+          }
+        }
+      },
+      "UnauthorizedError": {
+        "description": "Identifiants invalides ou jeton JWT absent, invalide ou expiré.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": {
+              "tokenManquant": {
+                "summary": "Jeton absent",
+                "value": { "error": "Token manquant" }
+              }
+            }
+          }
+        }
+      },
+      "NotFoundError": {
+        "description": "Ressource introuvable.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": {
+              "livreIntrouvable": {
+                "summary": "Livre introuvable",
+                "value": { "error": "Livre introuvable" }
+              }
+            }
+          }
+        }
+      },
+      "ConflictError": {
+        "description": "Adresse e-mail déjà utilisée.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": {
+              "emailDejaUtilise": {
+                "summary": "Doublon d'e-mail",
+                "value": { "error": "Cette adresse e-mail est déjà utilisée" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

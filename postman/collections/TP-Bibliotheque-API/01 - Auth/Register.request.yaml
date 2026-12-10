@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+        "fullName": "Awa Diallo",
+        "email": "awa@ecole.org",
+        "password": "Password123"
+    }
+order: 1000
